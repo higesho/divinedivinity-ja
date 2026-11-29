@@ -5,6 +5,7 @@ Steam 版「Divine Divinity」を日本語で遊べるようにする、非公�
 
 - サイト（紹介・入れ方）: https://higesho.github.io/divinedivinity-ja/
 - ダウンロード: [リリース](https://github.com/higesho/divinedivinity-ja/releases/latest) の `DivineDivinity_JP.zip`
+- ディヴィニティ シリーズのページ: https://higesho.github.io/divinity-ja/
 - 日本語化プロジェクトの一覧: https://higesho.github.io/ja/
 
 ## 入れ方
