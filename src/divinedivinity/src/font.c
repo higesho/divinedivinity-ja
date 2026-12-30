@@ -521,6 +521,44 @@ static int __fastcall h_nextline2(void *f, void *edx, const u8 *s, int maxw, con
     return w;
 }
 
+/* F10 0x4faab0: WrapText(buf, cap, width): tooltips are cut into lines of `width` bytes before they are drawn.
+ * The game cuts at the byte count when a line has no space, which splits Japanese characters. Same job, but
+ * only between characters. Returns 0, or -1 when the result does not fit (then it is cut at a character). */
+int __cdecl h_wraptext(u8 *buf, u32 cap, int width)
+{
+    static u8 src[8192];
+    const u8 *s = src, *p, *brk, *q, *prev;
+    u32 o = 0, n = (u32)strlen((char *)buf);
+    int w, len;
+    if (n >= sizeof src || !cap) return -1;
+    memcpy(src, buf, n + 1);
+    while (*s) {
+        p = s; brk = prev = NULL; w = 0;
+        while (*p && *p != '\n') {
+            if (*p == '\r' && p[1]) { p += 2; continue; }       /* color code: takes no room */
+            len = is_jp(p, NULL) ? 2 : 1;
+            if (w && w + len > width) break;
+            w += len; prev = p; p += len;
+            if (len == 1 && (*prev == ' ' || *prev == ')')) { brk = p; continue; }
+            for (q = p; *q == '\r' && q[1]; q += 2) ;
+            if (*q && (len == 2 || is_jp(q, NULL)) && *q != ' ' && !no_start(q) && !no_end(prev)) brk = p;
+        }
+        q = (*p && *p != '\n') ? (brk ? brk : p) : p;            /* end of this line */
+        while (s < q) {
+            len = (*s == '\r' && s[1]) || is_jp(s, NULL) ? 2 : 1;
+            if (o + len >= cap) { buf[o] = 0; return -1; }
+            while (len--) buf[o++] = *s++;
+        }
+        if (*s) {
+            if (o + 1 >= cap) { buf[o] = 0; return -1; }
+            buf[o++] = '\n';
+            if (*s == '\n') s++;
+        }
+    }
+    buf[o] = 0;
+    return 0;
+}
+
 static void load_faces(void)
 {
     int i;
@@ -546,4 +584,5 @@ void font_init(void)
     patch_jmp(0x495100, (void *)h_printfbuf);
     patch_jmp(0x495260, (void *)h_nextline);
     patch_jmp(0x495380, (void *)h_nextline2);
+    patch_jmp(0x4faab0, (void *)h_wraptext);
 }
